@@ -16,6 +16,7 @@ import { SourcesPanel, type DatasetSummary, type UploadResult } from "./sources"
 import { TraceView } from "./trace";
 import type { SQLWorkbench } from "./sql-workbench";
 import type { SheetsView } from "./sheets";
+import type { Site, SitesView } from "./sites";
 import type { CodeView } from "./code";
 import { clearUser, persistUser } from "./user";
 
@@ -27,7 +28,7 @@ interface Sample {
   rows: number;
 }
 
-type View = "chat" | "builder" | "dashboard" | "dashboards" | "sql" | "sheets" | "code";
+type View = "chat" | "builder" | "dashboard" | "dashboards" | "sql" | "sheets" | "code" | "sites";
 
 interface State {
   view: View;
@@ -36,6 +37,10 @@ interface State {
   sql: SQLWorkbench | null;
   sheets: SheetsView | null;
   code: CodeView | null;
+  sites: SitesView | null;
+  /** Tracked websites; each is askable as a source of events. */
+  analyticsSites: Site[];
+  activeSite: string | null;
   user: User | null;
   lastResult: PipelineResult | null;
   lastQuestion: string;
@@ -63,6 +68,9 @@ const state: State = {
   sql: null,
   sheets: null,
   code: null,
+  sites: null,
+  analyticsSites: [],
+  activeSite: null,
   user: null,
   lastResult: null,
   lastQuestion: "",
@@ -162,7 +170,10 @@ async function boot(): Promise<void> {
   const joined = state.user?.signed_in ? await acceptPendingInvite() : false;
   if (state.pendingJoin && !state.user?.signed_in) state.showSignIn = true;
   if (joined) state.view = "dashboards";
+  const wantSites = params.get("view") === "sites";
+  if (wantSites && !state.user?.signed_in) state.showSignIn = true;
   render();
+  if (wantSites && state.user?.signed_in) void openSites();
   if (joined) void dashboardList().load();
   else if (state.user?.signed_in && !schoolExample) void loadSources();
   // The samples are what an anonymous visitor can ask about, so they have to
@@ -266,6 +277,7 @@ function nav(): HTMLElement {
       view: "dashboards",
       go: () => void openDashboardList(),
     },
+    { label: "Sites", view: "sites", go: () => void openSites() },
     { label: "SQL", view: "sql", go: () => void openSqlWorkbench() },
     { label: "Sheets", view: "sheets", go: () => void openSheets() },
     { label: "Code", view: "code", go: () => void openCode() },
@@ -362,6 +374,11 @@ function main(): HTMLElement {
     wrap.append(state.sheets.root);
     return wrap;
   }
+  if (state.view === "sites" && state.sites) {
+    wrap.classList.add("app-main-wide");
+    wrap.append(state.sites.root);
+    return wrap;
+  }
   if (state.view === "code" && state.code) {
     wrap.classList.add("app-main-wide");
     wrap.append(state.code.root);
@@ -441,6 +458,7 @@ async function attachSample(sample: Sample, node: HTMLButtonElement): Promise<vo
   // by key with the question instead, which is exactly what the trial allows.
   if (!state.user?.signed_in) {
     state.activeSample = sample.key;
+    state.activeSite = null;
     state.suggestions = sample.questions.slice(0, 4);
     render();
     const box = document.querySelector<HTMLTextAreaElement>(".ask-input");
@@ -607,6 +625,7 @@ function signInPanel(prompt = ""): HTMLElement {
       track("sign_in_completed", { surface: "app" });
       if (joined) void dashboardList().load();
       else void loadSources();
+      if (!joined && new URLSearchParams(location.search).get("view") === "sites") void openSites();
     } catch (exc) {
       error.hidden = false;
       error.className = "note note-warn";
@@ -745,11 +764,20 @@ function sourcePicker(): HTMLElement {
     if (source.id === state.activeSource) item.selected = true;
     node.append(item);
   }
+
+  for (const site of state.analyticsSites) {
+    const item = document.createElement("option");
+    item.value = `site:${site.id}`;
+    item.textContent = `${site.domain} (website events)`;
+    if (site.id === state.activeSite) item.selected = true;
+    node.append(item);
+  }
   node.addEventListener("change", () => {
     const [kind, id] = node.value.split(":", 2);
     state.activeSample = kind === "sample" ? id : null;
     state.activeDataset = kind === "dataset" ? id : null;
     state.activeSource = kind === "source" ? id : null;
+    state.activeSite = kind === "site" ? id : null;
   });
 
   wrap.append(node);
@@ -779,10 +807,12 @@ function sourcesPanel(): SourcesPanel {
       if (selected?.type === "source") {
         state.activeSample = null;
         state.activeSource = selected.id;
+        state.activeSite = null;
         state.activeDataset = null;
       } else if (selected?.type === "dataset") {
         state.activeSample = null;
         state.activeDataset = selected.id;
+        state.activeSite = null;
         state.activeSource = null;
       }
       render();
@@ -915,6 +945,10 @@ function buildDashboardForUploads(datasets: UploadResult[]): void {
 }
 
 async function loadSources(): Promise<void> {
+  void api.get<{ sites: Site[] }>("/v1/analytics/sites").then((payload) => {
+    state.analyticsSites = payload.sites ?? [];
+    if (state.analyticsSites.length) render();
+  }, () => { /* tracking is optional; the picker works without it */ });
   try {
     const [sourcePayload, datasetPayload] = await Promise.all([
       api.get<{ sources: State["sources"] }>("/v1/sources"),
@@ -930,6 +964,7 @@ async function loadSources(): Promise<void> {
     if (
       !state.activeSource &&
       !state.activeSample &&
+      !state.activeSite &&
       !state.datasets.length &&
       state.sources.length === 1
     ) {
@@ -966,7 +1001,8 @@ function ask(question: string, edit = ""): void {
     body.edit = edit;
     if (state.lastResult) body.config = state.lastResult.config;
   }
-  if (state.activeSource) body.source_id = state.activeSource;
+  if (state.activeSite) body.analytics_site_id = state.activeSite;
+  else if (state.activeSource) body.source_id = state.activeSource;
   else if (state.activeDataset) body.dataset_ids = [state.activeDataset];
   else if (state.activeSample) body.sample = state.activeSample;
 
@@ -1117,6 +1153,10 @@ async function signOut(): Promise<void> {
   state.datasets = [];
   state.activeSource = null;
   state.activeDataset = null;
+  state.sites?.stop();
+  state.sites = null;
+  state.analyticsSites = [];
+  state.activeSite = null;
   state.samples = [];
   state.suggestions = [];
   state.ran = false;
@@ -1254,6 +1294,35 @@ async function openSqlWorkbench(): Promise<void> {
   }
   state.view = "sql";
   render();
+}
+
+async function openSites(): Promise<void> {
+  if (!state.user?.signed_in) {
+    state.showSignIn = true;
+    render();
+    return;
+  }
+  if (!state.sites) {
+    const { SitesView } = await import("./sites");
+    state.sites = new SitesView({
+      onChange: (sites) => {
+        state.analyticsSites = sites;
+        if (state.activeSite && !sites.some((s) => s.id === state.activeSite)) state.activeSite = null;
+      },
+      onOpenDashboard: (id) => void openDashboard(id),
+      onAsk: (site, question) => {
+        state.activeSite = site.id;
+        state.activeSample = null;
+        state.activeSource = null;
+        state.activeDataset = null;
+        state.view = "chat";
+        ask(question);
+      },
+    });
+  }
+  state.view = "sites";
+  render();
+  await state.sites.load();
 }
 
 async function openCode(): Promise<void> {

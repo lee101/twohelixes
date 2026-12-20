@@ -18,6 +18,7 @@ read and a machine cannot is half a feature.
 
 from __future__ import annotations
 
+import copy
 import html
 import json
 import logging
@@ -70,11 +71,31 @@ def _schema(frame: Any) -> list[dict[str, str]]:
     return rows
 
 
+_ENTRY_CACHE: dict[str, tuple[tuple[int, int], dict[str, Any]]] = {}
+
+
 def _catalogue_entry(key: str) -> dict[str, Any] | None:
+    # The index page lists every sample; reading 25 Parquet files per request
+    # was ~1s of TTFB. Keyed on the file's stat so a rebuilt sample refreshes.
     sample = samples.BY_KEY.get(key)
     if sample is None:
         return None
     samples.materialise()
+    try:
+        st = samples.path_for(key).stat()
+        stamp = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        stamp = None
+    hit = _ENTRY_CACHE.get(key)
+    if stamp is not None and hit is not None and hit[0] == stamp:
+        return copy.deepcopy(hit[1])
+    entry = _build_entry(key, sample)
+    if stamp is not None:
+        _ENTRY_CACHE[key] = (stamp, copy.deepcopy(entry))
+    return entry
+
+
+def _build_entry(key: str, sample: Any) -> dict[str, Any]:
     frame = samples.frame(key)
     entry = sample.to_dict(rows=int(len(frame)), columns=[str(c) for c in frame.columns])
     entry["path"] = f"/datasets/{key}"

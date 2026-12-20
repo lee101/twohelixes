@@ -817,11 +817,27 @@ def _public_html(body: str) -> router.Result:
     )
 
 
+_home_html_cache: dict[tuple[str, ...], str] = {}
+
+
 @router.get("/")
 def home(ctx: router.Context) -> router.Result:
     from twohelixes.routes import growth
 
-    mode = ctx.q("mode", "light") or "light"
+    raw_mode = (ctx.q("mode", "light") or "light").strip().lower()
+    mode = "dark" if raw_mode == "dark" else "light"
+    cache_key = (
+        mode,
+        _asset("marketing.js"),
+        config.site_url(),
+        config.static_url(),
+        config.stripe_publishable_key() or "",
+        config.get("TWOHELIXES_ANALYTICS_WRITE_KEY") or "",
+        config.MODEL_DEFAULT,
+    )
+    cached_html = _home_html_cache.get(cache_key)
+    if cached_html is not None:
+        return _public_html(cached_html)
     model_label = html.escape({"muse-spark-1.3": "Muse Spark 1.3"}.get(
         config.MODEL_DEFAULT, config.MODEL_DEFAULT
     ))
@@ -1079,6 +1095,28 @@ def home(ctx: router.Context) -> router.Result:
   </div>
 </div></section>
 
+<section id="web-analytics"><div class="shell">
+  <p class="kicker">Website analytics</p>
+  <h2>Page views and events, answered like any other data</h2>
+  <div class="grid three">
+    <div class="card"><h3>One tag</h3><p>Add your domain, paste one script
+    tag, and the Sites view shows the first page views as they land. Single-page
+    route changes are tracked; custom events are one call:
+    <code>th("track", "sign_up")</code>. Do Not Track and Global Privacy
+    Control are honoured.</p></div>
+    <div class="card"><h3>Ask the event stream</h3><p>A tracked site is a
+    source in the ask box. &ldquo;Which pages lead to sign-ups?&rdquo; goes
+    through the same pipeline as a warehouse question and comes back as an
+    editable chart, with event properties as columns.</p></div>
+    <div class="card"><h3>Bring the old tags</h3><p>The collector also accepts
+    Segment, GA4 Measurement Protocol, Mixpanel and Amplitude payloads, so an
+    existing integration can point here. <a href="/docs/analytics-parity">See
+    exactly what is and is not covered</a>.</p></div>
+  </div>
+  <div class="actions" style="margin-top:var(--s4)"><a class="btn btn-primary" href="/app?view=sites">Add your site</a>
+  <a class="btn btn-ghost" href="/docs/analytics-parity">Tracking docs</a></div>
+</div></section>
+
 <section id="compare"><div class="shell">
   <div class="section-heading"><div><p class="kicker">An honest comparison</p>
     <h2>Pick by who does the work.</h2></div>
@@ -1129,16 +1167,18 @@ def home(ctx: router.Context) -> router.Result:
 {growth.faq_html()}
 </main>"""
 
-    return _public_html(
-        _page(
-            "twoHelixes — AI data intelligence, from question to decision",
-            "Connect files and databases. Explore with AI, build charts and dashboards, "
-            "and go deeper with SQL, sheets, Python notebooks, and agents. Try sample data free.",
-            body,
-            "/",
-            head=f"<style>{landing.CSS}</style>" + growth.home_head(),
-        )
+    rendered = _page(
+        "twoHelixes — AI data intelligence, from question to decision",
+        "Connect files and databases. Explore with AI, build charts and dashboards, "
+        "and go deeper with SQL, sheets, Python notebooks, and agents. Try sample data free.",
+        body,
+        "/",
+        head=f"<style>{landing.CSS}</style>" + growth.home_head(),
     )
+    if len(_home_html_cache) >= 8:
+        _home_html_cache.clear()
+    _home_html_cache[cache_key] = rendered
+    return _public_html(rendered)
 
 
 STAGES = (
@@ -1210,7 +1250,8 @@ CAPABILITIES = (
 
 @router.get("/features")
 def features(ctx: router.Context) -> router.Result:
-    mode = ctx.q("mode", "light") or "light"
+    raw_mode = (ctx.q("mode", "light") or "light").strip().lower()
+    mode = "dark" if raw_mode == "dark" else "light"
     stages = "".join(
         f'<li class="tstep"><div class="top"><i class="dot"></i>'
         f'<span class="nm">{html.escape(name)}</span>'
