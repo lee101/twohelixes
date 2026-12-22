@@ -208,6 +208,13 @@ function render(): void {
   root.append(header(), main());
 }
 
+function openSignIn(surface: "app_header" | "first_answer_invite"): void {
+  track("sign_in_started", { surface });
+  state.showSignIn = true;
+  render();
+  root.querySelector<HTMLInputElement>(".signin-input")?.focus();
+}
+
 function header(): HTMLElement {
   const bar = el("header", "app-header");
   const brand = el("a", "brand");
@@ -236,12 +243,7 @@ function header(): HTMLElement {
     // first to find the form.
     right.append(
       themeToggle(),
-      button("Sign in", () => {
-        track("sign_in_started", { surface: "app_header" });
-        state.showSignIn = true;
-        render();
-        document.querySelector<HTMLInputElement>(".signin-input")?.focus();
-      }),
+      button("Sign in", () => openSignIn("app_header")),
     );
   }
 
@@ -383,10 +385,7 @@ function main(): HTMLElement {
     const invite = el("div", "card");
     const note = el("p");
     note.textContent = "Your first answer is ready. Create a free account to keep exploring.";
-    invite.append(note, button("Keep exploring — create account", () => {
-      state.showSignIn = true;
-      render();
-    }));
+    invite.append(note, button("Keep exploring — create account", () => openSignIn("first_answer_invite")));
     right.append(invite);
   }
 
