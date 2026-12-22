@@ -20,6 +20,7 @@ PAGES: tuple[tuple[str, str, str], ...] = (
     ("/", "weekly", "1.0"),
     ("/features", "weekly", "0.8"),
     ("/pricing", "weekly", "0.8"),
+    ("/try", "monthly", "0.8"),
     ("/datasets", "weekly", "0.7"),
     ("/datasets/community", "daily", "0.6"),
     ("/docs", "weekly", "0.6"),

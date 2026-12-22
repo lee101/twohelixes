@@ -21,6 +21,7 @@ NAV = (
     ("/", "Home"),
     ("/features", "Features"),
     ("/datasets", "Datasets"),
+    ("/try", "Demo"),
     ("/pricing", "Pricing"),
     ("/docs", "Docs"),
     ("/blog", "Blog"),
@@ -899,6 +900,7 @@ def home(ctx: router.Context) -> router.Result:
          data-conversion="hero-sample">Explore sample data <span aria-hidden="true">↗</span></a>
       <a class="btn btn-ghost" href="/app" data-action="signin"
          data-conversion="hero-signup">Bring your own data</a>
+      <a class="btn btn-ghost" href="/try" data-conversion="hero-try">Chart a CSV, no account</a>
     </div>
     <p class="hero-note">Ask one question now without an account. Sign in for
     {config.PLAN_ALLOWANCES['free']['chat_query']} free charts a month &mdash;
