@@ -75,7 +75,9 @@ button{{font:inherit;color:inherit}}
      belong to each other. Nothing outside data and status carries a second
      hue: an earlier version used the green series for bullets, badges and GET
      methods, which made a two-colour site out of a one-colour brand. */
-  --accent:var(--brand);
+  /* One stop darker than --brand: the brand hue is 3.7:1 on the band colour,
+     which is fine for a mark and short of AA for link and button text. */
+  --accent:#2064b8;
   --accent-strong:var(--brand-deep);
   --accent-soft:color-mix(in srgb,var(--brand) 10%,transparent);
   --accent-ring:color-mix(in srgb,var(--brand) 35%,transparent);
@@ -1112,7 +1114,7 @@ def home(ctx: router.Context) -> router.Result:
     editable chart, with event properties as columns.</p></div>
     <div class="card"><h3>Bring the old tags</h3><p>The collector also accepts
     Segment, GA4 Measurement Protocol, Mixpanel and Amplitude payloads, so an
-    existing integration can point here. <a href="/docs/analytics-parity">See
+    existing integration can point here. <a href="/docs/analytics-parity" style="text-decoration:underline">See
     exactly what is and is not covered</a>.</p></div>
   </div>
   <div class="actions" style="margin-top:var(--s4)"><a class="btn btn-primary" href="/app?view=sites">Add your site</a>
@@ -1124,7 +1126,7 @@ def home(ctx: router.Context) -> router.Result:
     <h2>Pick by who does the work.</h2></div>
     <p class="sub">Looker, ThoughtSpot and Hex are good products built for
     different people. Here is where each one wins.</p></div>
-  <div class="compare-scroll">
+  <div class="compare-scroll" tabindex="0" role="region" aria-label="Product comparison">
   <table class="compare">
     <thead><tr><th scope="col"></th><th scope="col" class="us">twoHelixes</th><th scope="col">Looker</th><th scope="col">ThoughtSpot</th><th scope="col">Hex</th></tr></thead>
     <tbody>
