@@ -1752,7 +1752,9 @@ def analytics_parity(ctx: router.Context) -> router.Result:
 
 @router.get("/blog")
 def blog_index(ctx: router.Context) -> router.Result:
-    body = """
+    from twohelixes.routes import blog
+
+    body = f"""
 <main id="content">
 <section class="page-head"><div class="shell">
   <p class="kicker">Field notes</p>
@@ -1760,7 +1762,7 @@ def blog_index(ctx: router.Context) -> router.Result:
   <p class="sub">Implementation notes from the chart pipeline, analytics
   collector, and the systems that keep both honest under real traffic.</p>
 </div></section>
-<section><div class="shell"><div class="grid">
+<section><div class="shell"><div class="grid">{blog.index_cards()}
   <a class="card" href="/blog/open-product-analytics">
     <p class="kicker">Analytics · 30 August 2026</p>
     <h2 style="font-size:1.35rem">Product analytics should end in a question, not a report queue</h2>

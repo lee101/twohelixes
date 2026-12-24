@@ -139,6 +139,14 @@ def _match_family(question: str) -> tuple[str, str] | None:
     # "over time" also contains no ranking cue, but "which region grew most
     # over time" contains both - and that is a line chart or a bar chart
     # depending on what the asker meant. Refuse it.
+    # "Distribution of response time by priority" hits the ranking cue "by
+    # priority", but a grouping phrase inside a distribution question names the
+    # groups to compare, not a second question.
+    families = {family for family, _ in hits}
+    if families == {"distribution", "ranking"}:
+        ranking_cue = next(cue for family, cue in hits if family == "ranking")
+        if ranking_cue.startswith(("by ", "each ")):
+            return next(hit for hit in hits if hit[0] == "distribution")
     return hits[0] if len(hits) == 1 else None
 
 
@@ -333,6 +341,22 @@ def _distribution(
     measure = _measure(question, measures)
     if measure is None:
         return None
+    # "Distribution of X by priority" is a comparison of distributions, and a
+    # histogram of X binned into bars answers a different question. Only when
+    # the group is named literally: a guessed grouping is a wrong chart.
+    text = _normalise(question)
+    if re.search(r"\b(by|per|across|for each|between)\b", text):
+        group = _mentioned(question, categories)
+        if group and group != measure and frame[group].nunique() <= 12:
+            return {
+                "chart_type": "box",
+                "x": group,
+                "y": measure,
+                "agg": None,
+                "title": f"{tools.humanise(measure)} by {tools.humanise(group)}",
+                "x_title": tools.humanise(group),
+                "y_title": tools.humanise(measure),
+            }
     return {
         "chart_type": "histogram",
         "x": measure,

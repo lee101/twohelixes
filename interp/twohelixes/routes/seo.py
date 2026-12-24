@@ -26,10 +26,13 @@ PAGES: tuple[tuple[str, str, str], ...] = (
     ("/docs", "weekly", "0.6"),
     ("/blog", "weekly", "0.6"),
     ("/blog/open-product-analytics", "monthly", "0.6"),
+    ("/blog/agentic-patterns", "monthly", "0.6"),
+    ("/blog/sandboxed-code-execution", "monthly", "0.6"),
+    ("/blog/data-visualization-best-practices", "monthly", "0.6"),
 )
 
 # Paths a crawler gains nothing from and we lose something by exposing.
-DISALLOW = ("/v1/", "/app", "/share/", "/billing/", "/static/duckdb/")
+DISALLOW = ("/v1/", "/app", "/share/", "/billing/", "/static/duckdb/", "/email/")
 
 
 @router.get("/robots.txt")

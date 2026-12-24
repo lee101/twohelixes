@@ -106,9 +106,6 @@ LAZY: dict[str, str] = {
     "nltk": "nltk",
     "spacy": "spacy",
     "TextBlob": "textblob.TextBlob",
-    "requests": "requests",
-    "httpx": "httpx",
-    "bs4": "bs4",
     "PIL": "PIL",
     "Image": "PIL.Image",
     "cv2": "cv2",
@@ -142,6 +139,38 @@ BANNED_CALLS = (
     ("subprocess", "call"),
     ("sys", "exit"),
 )
+
+
+# Agent code runs inside the server process, whose environment holds API keys
+# and database credentials, and a question's data can carry a prompt injection.
+# So the things that turn "write pandas" into "read a secret and send it
+# somewhere" are refused outright: environment and config reads, file opens
+# on system paths, network modules, and the dunder / string-attribute tricks
+# that reach any of them indirectly. None of it is needed to shape a frame.
+BANNED_ATTRS = frozenset(
+    {
+        "environ", "environb", "getenv", "putenv", "unsetenv", "system", "popen",
+        "fork", "forkpty", "execv", "execve", "execvp", "execl", "spawnv", "spawnl",
+        "__subclasses__", "__globals__", "__builtins__", "__code__", "__closure__",
+        "__mro__", "__bases__", "__base__", "__dict__", "__getattribute__", "__import__",
+        "__loader__", "__spec__", "f_globals", "f_locals", "f_back", "gi_frame", "tb_frame",
+        "session_secret", "dsn",
+    }
+)
+BANNED_REFS = frozenset(
+    {"open", "__import__", "breakpoint", "globals", "locals", "vars", "input",
+     "requests", "httpx", "socket", "urllib", "twohelixes"}
+)
+BANNED_IMPORT_ROOTS = frozenset(
+    {"subprocess", "ctypes", "multiprocessing", "socket", "requests", "httpx", "urllib",
+     "urllib3", "http", "ftplib", "smtplib", "telnetlib", "ssl", "importlib", "builtins",
+     "pty", "twohelixes", "aiohttp", "websocket", "websockets", "paramiko", "asyncio"}
+)
+SENSITIVE_PATHS = (
+    "/proc", "/etc", "/home", "/root", "/var", "/run", "/sys", "/dev", "/nvme0n1-disk",
+    "/sdb-disk", "/usr", "/opt", "/tmp", "~/", "file:",
+)
+DYNAMIC_ATTR_CALLS = frozenset({"getattr", "setattr", "delattr", "hasattr", "attrgetter", "methodcaller"})
 
 
 class InterpreterError(Exception):
@@ -299,6 +328,25 @@ def check_safety(code: str) -> None:
     for node in ast.walk(tree):
         if isinstance(node, ast.Name) and node.id in BANNED_NAMES:
             raise UnsafeCode(f"use of {node.id} is not allowed")
+        if isinstance(node, ast.Name) and node.id in BANNED_REFS:
+            raise UnsafeCode(f"use of {node.id} is not allowed")
+        if isinstance(node, ast.Attribute) and node.attr in BANNED_ATTRS:
+            raise UnsafeCode(f"access to .{node.attr} is not allowed")
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            text = node.value.strip().lower()
+            if text.startswith(SENSITIVE_PATHS) or "/proc/" in text:
+                raise UnsafeCode("reading system paths is not allowed")
+        if isinstance(node, ast.Call):
+            func = node.func
+            name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else ""
+            if name in DYNAMIC_ATTR_CALLS:
+                literals = [a for a in node.args[1:2] if isinstance(a, ast.Constant) and isinstance(a.value, str)]
+                if name in ("attrgetter", "methodcaller"):
+                    literals = [a for a in node.args[:1] if isinstance(a, ast.Constant) and isinstance(a.value, str)]
+                if not literals:
+                    raise UnsafeCode(f"{name} needs a literal attribute name")
+                if literals[0].value in BANNED_ATTRS or literals[0].value.startswith("__"):
+                    raise UnsafeCode(f"access to .{literals[0].value} is not allowed")
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
             func = node.func
             if isinstance(func.value, ast.Name):
@@ -313,7 +361,7 @@ def check_safety(code: str) -> None:
             )
             for name in names:
                 root = name.split(".")[0]
-                if root in ("subprocess", "ctypes", "multiprocessing"):
+                if root in BANNED_IMPORT_ROOTS:
                     raise UnsafeCode(f"importing {root} is not allowed")
 
 

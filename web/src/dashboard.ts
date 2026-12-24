@@ -923,9 +923,27 @@ function tileFigure(figure: PlotlyFigure): PlotlyFigure {
   // knows nothing about tiles - so without this the heading the board had
   // stripped came back the moment someone changed a channel.
   const { title: _title, ...layout } = figure.layout ?? {};
+  // The saved margin still reserves the dropped title's band (56px) plus the
+  // legend row. Plotly grows the margin itself to fit a legend or outside pie
+  // labels (margin.autoexpand), so a tile only needs a hairline of its own -
+  // the difference is a fifth of a 260px tile handed back to the data.
+  const margin = { ...((layout as any).margin ?? {}) };
+  const radial = (figure.data ?? []).some((t: any) => ["pie", "sunburst", "treemap", "funnelarea"].includes(t?.type));
+  margin.t = 10;
+  if (radial) Object.assign(margin, { l: 10, r: 10, b: 10 });
+  const data = radial
+    ? (figure.data ?? []).map((t: any) => {
+        if (t?.type !== "pie") return t;
+        // Percentages alone name nothing when the tile has no legend.
+        const legend = (layout as any).showlegend !== false && t.showlegend !== false;
+        const textinfo = legend ? t.textinfo : "label+percent";
+        return { ...t, automargin: true, ...(textinfo ? { textinfo } : {}) };
+      })
+    : figure.data;
   return {
     ...figure,
-    layout,
+    data,
+    layout: { ...layout, margin: { ...margin, autoexpand: true } },
     config: { ...(figure.config ?? {}), displayModeBar: false },
   };
 }

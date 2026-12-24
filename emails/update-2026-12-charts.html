@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ten chart rules we enforce in code</title>
+</head>
+<body style="margin:0;padding:0;background:#f6f6f4;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#0b0b0b;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f6f4;padding:28px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#ffffff;border:1px solid #e6e6e2;padding:28px 30px;">
+        <tr><td>
+          <p style="margin:0 0 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#6b6b66;">twoHelixes field notes</p>
+          <h1 style="margin:0 0 14px;font-size:24px;line-height:1.25;font-weight:650;">Ten chart rules we enforce in code</h1>
+          <p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#333;">
+            Every chart twoHelixes draws goes through the same defaults and is audited again after it is built.
+            We wrote up the rules behind them. They are short enough to use in any tool:
+          </p>
+          <ul style="margin:0 0 18px;padding-left:20px;font-size:15px;line-height:1.6;color:#333;">
+            <li><b>Assign colours in fixed order and never cycle them.</b> Fold a ninth series into a neutral &ldquo;Other&rdquo;.</li>
+            <li><b>Never use dual axes.</b> Whoever picks the two scales can draw any crossing they like.</li>
+            <li><b>Stop scatter and map charts at three series.</b> More than that cannot stay distinguishable for colour-blind readers.</li>
+            <li><b>Thin lines, never bars, and say so.</b> We keep the spikes: 500,000 points become 4,000 with the outlier still in it.</li>
+            <li><b>Keep titles in step with the data.</b> &ldquo;By region&rdquo; is wrong the moment someone changes the axis.</li>
+          </ul>
+          <p style="margin:0 0 24px;">
+            <a href="https://twohelixes.com/blog/data-visualization-best-practices?utm_source=email&amp;utm_medium=email&amp;utm_campaign={{campaign}}" style="display:inline-block;background:#1f5eff;color:#fff;text-decoration:none;padding:12px 18px;font-size:15px;border-radius:6px;">Read all ten rules</a>
+          </p>
+          <h2 style="margin:0 0 8px;font-size:17px;">Also new</h2>
+          <ul style="margin:0 0 20px;padding-left:20px;font-size:15px;line-height:1.6;color:#333;">
+            <li><a href="https://twohelixes.com/blog/agentic-patterns?utm_source=email&amp;utm_medium=email&amp;utm_campaign={{campaign}}" style="color:#1f5eff;">Agents that propose, evidence that decides</a>: how the pipeline avoids dead ends, and the loop coding agents follow when they change the product.</li>
+            <li><a href="https://twohelixes.com/blog/sandboxed-code-execution?utm_source=email&amp;utm_medium=email&amp;utm_campaign={{campaign}}" style="color:#1f5eff;">Running model-written code without trusting it</a>: what each layer enforces, and the limit we have not closed yet.</li>
+            <li><b>Website analytics in the app.</b> Add your domain under <a href="https://twohelixes.com/app?view=sites&amp;utm_source=email&amp;utm_medium=email&amp;utm_campaign={{campaign}}" style="color:#1f5eff;">Sites</a>, paste one tag, and see page views arrive within seconds. Then ask questions about them like any other data.</li>
+          </ul>
+          <p style="margin:0;font-size:12px;line-height:1.5;color:#6b6b66;">
+            You are receiving this because you have a twoHelixes account ({{email}}).
+            <a href="{{unsubscribe_url}}" style="color:#6b6b66;">Unsubscribe from product updates</a>.
+            Account email such as password resets is not affected.
+          </p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

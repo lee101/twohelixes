@@ -58,7 +58,10 @@ def render(name: str, **values: str) -> str:
     return text
 
 
-def send_html(to_email: str, subject: str, html_body: str, text_body: str = "") -> bool:
+def send_html(
+    to_email: str, subject: str, html_body: str, text_body: str = "",
+    headers: dict[str, str] | None = None,
+) -> bool:
     """Send one message. Returns False when SMTP is unset or the send fails."""
     if config.get_bool("TWOHELIXES_DISABLE_EMAIL", default=False):
         return False
@@ -77,6 +80,8 @@ def send_html(to_email: str, subject: str, html_body: str, text_body: str = "") 
     message["Subject"] = subject
     message["From"] = f"{FROM_NAME} <{sender}>"
     message["To"] = to_email
+    for name, value in (headers or {}).items():
+        message[name] = value
     message.attach(MIMEText(plain, "plain", "utf-8"))
     message.attach(MIMEText(html_body, "html", "utf-8"))
     payload = message.as_string()

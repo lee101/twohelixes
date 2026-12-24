@@ -189,3 +189,17 @@ def test_where_it_fires_on_a_worked_example_it_agrees_with_the_example() -> None
             )
 
     assert not disagreements, disagreements
+
+
+def test_distribution_by_a_named_group_is_a_box_plot():
+    from twohelixes.datasets import samples
+    from twohelixes.pipeline import route
+
+    samples.materialise()
+    frame = samples.frame("support_tickets")
+    routed = route.classify("Distribution of first response hours by priority", frame)
+    assert routed is not None
+    assert (routed.config["chart_type"], routed.config["x"], routed.config["y"]) == (
+        "box", "priority", "first_response_hours")
+    plain = route.classify("distribution of resolution hours", frame)
+    assert plain is not None and plain.config["chart_type"] == "histogram"
